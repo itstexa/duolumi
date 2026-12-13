@@ -28,4 +28,4 @@ TikTok accepts only canonical video URLs in this release; short redirects are de
 6. Exercise invitation abuse, reconnect after grace period, host migration, malformed events, flood, slow consumers, room expiry and sustained viewing.
 7. Add durable session/account and room persistence, moderation, invite revocation and distributed rate limits before opening a public beta.
 
-The Node integration suite is distinct from this manual provider gate. No measured browser results are recorded yet.
+The Node integration suite and Playwright simulated-player suite are distinct from this manual provider gate. No measured browser results are recorded yet.

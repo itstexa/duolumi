@@ -21,12 +21,12 @@ function sync(force=false){
     if(p.status==='playing')player.play();else player.pause();
     lastRevision=p.revision;lastCorrection=Date.now();
   }else if(!player.buffering()&&shouldCorrect(player.time(),target,lastCorrection,Date.now())){
-    player.seek(target);if(p.status!=='playing')player.pause();lastCorrection=Date.now();
+    player.seek(target);if(p.status==='playing')player.play();else player.pause();lastCorrection=Date.now();
   }
 }
 function mount(){
   const current=room.current;
-  if(mediaKey===(current?.key??null))return;
+  if(mediaKey===(current?.key??null)&&$('video').childElementCount)return;
   player?.destroy();player=null;mediaKey=current?.key??null;lastRevision=-1;
   $('external').hidden=!current;
   $('provider').textContent=current?({tiktok:'TikTok',youtube:'YouTube',instagram:'Instagram'}[current.provider]):'Birlikte izleyin';
@@ -111,7 +111,7 @@ function connect(){
     if(socket!==ws)return;
     status('Bağlantı kesildi');
     if(e.code===4001){notice('Oturum başka bir sekmede açıldı.');return;}
-    if(joinId||pending){status('Yeniden bağlanıyor…');reconnectTimer=setTimeout(connect,Math.min(10000,500*2**Math.min(retry++,5)));}
+    if(joinId||pending){if(retry>=8){$('room-code').value=joinId??'';joinId=null;pending=null;room=null;render();notice('Bağlantı kurulamadı. Odaya tekrar katılmayı dene.');return;}status('Yeniden bağlanıyor…');reconnectTimer=setTimeout(connect,Math.min(10000,500*2**Math.min(retry++,5)));}
   };
 }
 $('entry').addEventListener('submit',async e=>{

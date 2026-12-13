@@ -11,6 +11,8 @@ Node.js 22 or newer:
     npm install
     npm run check
     npm test
+    npx playwright install chromium
+    npm run test:e2e
     npm start
 
 Open http://localhost:3000 in two independent browser profiles. Enter a guest name, create a Duo room, share the invite URL, add a public video. Use the room controls rather than the provider's local controls to synchronize play/pause/seek. The guest cookie identifies a browser for 24 hours; separate tabs share the identity.
@@ -28,7 +30,7 @@ See docs/feasibility.md for evidence and manual checks. TikTok and YouTube contr
 ## Scope and limitations
 
 - Implemented: invite-only Duo or 12-person rooms, guest identity, host/everyone modes, queue add/remove/next/previous, synchronized room controls, chat, emoji reactions, presence, reconnect and host migration, responsive dark UI.
-- Not implemented: persistent accounts, PostgreSQL/Redis, public/friends rooms, moderation, vote/turn modes, ready acknowledgments, voice, collections, share sheet/PWA, light theme, real device/browser E2E, short TikTok redirect resolution, load tests and distributed scaling.
+- Not implemented: persistent accounts, PostgreSQL/Redis, public/friends rooms, moderation, vote/turn modes, ready acknowledgments, voice, collections, share sheet/PWA, light theme, real device/provider E2E, short TikTok redirect resolution, load tests and distributed scaling.
 - Room invite links are bearer secrets; anyone with a link can join while capacity allows. No revocation or moderation yet. Do not use for sensitive or public production traffic.
 - Local provider controls remain available; they do not send room-wide commands. Use the room controls for authoritative changes. Browser autoplay restrictions can require interaction on each client.
-- Integration tests exercise the actual WebSocket server but do not load provider embeds. The 250–500 ms target remains unmeasured. See the feasibility checklist before release.
+- Integration tests exercise the actual WebSocket server; Playwright tests exercise two browser contexts with a simulated TikTok iframe, not real provider playback. The 250–500 ms target remains unmeasured. See the feasibility checklist before release.
