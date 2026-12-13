@@ -12,6 +12,8 @@ const assets = {
   '/app.js': ['../public/app.js','text/javascript; charset=utf-8'],
   '/players.js': ['../public/players.js','text/javascript; charset=utf-8'],
   '/style.css': ['../public/style.css','text/css; charset=utf-8'],
+  '/brand.svg': ['../public/brand.svg','image/svg+xml'],
+  '/together.svg': ['../public/together.svg','image/svg+xml'],
   '/media.js': ['./media.js','text/javascript; charset=utf-8'],
   '/sync.js': ['./sync.js','text/javascript; charset=utf-8']
 };
