@@ -21,16 +21,16 @@ Docker: copy .env.example to .env, set PUBLIC_ORIGIN to the exact browser-facing
 
 ## Architecture
 
-Single Node HTTP/WebSocket process, modular room state, URL parser, shared sync reducer, and provider-specific browser adapters. Native browser UI with no build step. Room mutations are server-authoritative; stale playback revisions are rejected. Clock RTT sampling and bounded seek correction are implemented. Invite-only rooms use random 144-bit codes. Guest cookies are HttpOnly, SameSite=Strict, Secure on HTTPS; WebSocket upgrades require exact origin and a valid session. URL parsing never makes server-side requests. Basic payload, connection, rate and memory bounds are included. No account login, passwords, tracking or third-party credentials.
+Single Node HTTP/WebSocket process, modular room state, URL parser, shared sync reducer, and provider-specific browser adapters. Native browser UI with no build step. Room mutations are server-authoritative; stale playback revisions are rejected. Clock RTT sampling and bounded seek correction are implemented. Invite-only rooms use random 144-bit codes. Guest cookies are HttpOnly, SameSite=Strict, Secure on HTTPS; WebSocket upgrades require exact origin and a valid session. Canonical URL parsing never makes server-side requests. TikTok short-link resolution uses bounded allowlisted redirects and pinned public IPv4 DNS results. Basic payload, connection, rate and memory bounds are included. No account login, passwords, tracking or third-party credentials.
 
 ## Provider status
 
-See docs/feasibility.md for evidence and manual checks. TikTok and YouTube controls use documented interfaces; Instagram is an experimental public embed with manual playback and external fallback. No claim of real device verification or measured synchronization accuracy.
+See docs/feasibility.md for evidence and manual checks. TikTok and YouTube controls use documented interfaces; Instagram is an experimental public embed with manual playback, per-video ready acknowledgments and external fallback. No claim of real device verification or measured synchronization accuracy.
 
 ## Scope and limitations
 
-- Implemented: invite-only Duo or 12-person rooms, guest identity, host/everyone modes, queue add/remove/next/previous, synchronized room controls, chat, emoji reactions, presence, reconnect and host migration, responsive dark UI.
-- Not implemented: persistent accounts, PostgreSQL/Redis, public/friends rooms, moderation, vote/turn modes, ready acknowledgments, voice, collections, share sheet/PWA, light theme, real device/provider E2E, short TikTok redirect resolution, load tests and distributed scaling.
+- Implemented: invite-only Duo or 12-person rooms, guest identity, host/everyone modes, queue add/remove/reorder/play-now/next/previous, synchronized room controls, chat, emoji reactions, presence, reconnect and host migration, responsive dark UI.
+- Not implemented: persistent accounts, PostgreSQL/Redis, public/friends rooms, moderation, vote/turn modes, voice, collections, share sheet/PWA, light theme, real device/provider E2E, load tests and distributed scaling.
 - Room invite links are bearer secrets; anyone with a link can join while capacity allows. No revocation or moderation yet. Do not use for sensitive or public production traffic.
 - Local provider controls remain available; they do not send room-wide commands. Use the room controls for authoritative changes. Browser autoplay restrictions can require interaction on each client.
 - Integration tests exercise the actual WebSocket server; Playwright tests exercise two browser contexts with a simulated TikTok iframe, not real provider playback. The 250–500 ms target remains unmeasured. See the feasibility checklist before release.

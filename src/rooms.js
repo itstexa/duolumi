@@ -29,7 +29,7 @@ export class Rooms {
     const existing = room.members.get(user.id);
     if (!existing && room.members.size >= room.capacity) fail('Oda dolu.');
     if (existing?.socket && existing.socket !== socket) existing.socket.close(4001, 'Session replaced');
-    room.members.set(user.id, { id: user.id, name: user.name, socket, offlineAt: null });
+    room.members.set(user.id, { id: user.id, name: user.name, socket, offlineAt: null, readyEpoch: existing?.readyEpoch ?? null });
     room.emptyAt = null;
     if (!room.members.has(room.owner)) room.owner = user.id;
     this.publish(room);
@@ -63,7 +63,7 @@ export class Rooms {
   snapshot(room) {
     return {
       id: room.id, name: room.name, capacity: room.capacity, owner: room.owner, mode: room.mode,
-      members: [...room.members.values()].map(({id, name, socket}) => ({id, name, online: !!socket})),
+      members: [...room.members.values()].map(({id, name, socket, readyEpoch}) => ({id, name, online: !!socket, ready: readyEpoch === room.playback.epoch})),
       current: room.current, queue: room.queue, history: room.history, chat: room.chat, playback: room.playback, seq: room.seq
     };
   }
@@ -117,6 +117,27 @@ export class Rooms {
         if (event.type === 'ended' && (room.owner !== user.id || room.playback.status !== 'playing')) fail('Video bitişi geçersiz.');
         if (event.type === 'ended' && room.queue.length) this.next(room);
         else room.playback = transition(room.playback, event, this.now());
+        break;
+      }
+      case 'ready':
+        if (room.current?.mode !== 'together' || event.epoch !== room.playback.epoch) fail('Bu video için hazır olma işlemi geçersiz.');
+        room.members.get(user.id).readyEpoch = event.ready === true ? room.playback.epoch : null;
+        break;
+      case 'playNow': {
+        authorize(); revision();
+        const index = room.queue.findIndex(i => i.key === event.key);
+        if(index===-1) fail('Video kuyrukta bulunamadı.');
+        const [item]=room.queue.splice(index,1);
+        if(room.current){room.history.push(room.current);if(room.history.length>50)room.history.shift();}
+        this.changeMedia(room,item);
+        break;
+      }
+      case 'move': {
+        authorize();
+        const index=room.queue.findIndex(i=>i.key===event.key);
+        const next=index+event.direction;
+        if(index<0||![-1,1].includes(event.direction)||next<0||next>=room.queue.length)fail('Video taşınamadı.');
+        [room.queue[index],room.queue[next]]=[room.queue[next],room.queue[index]];
         break;
       }
       case 'mode':

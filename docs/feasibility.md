@@ -16,7 +16,7 @@ Official references reviewed:
 | Actual browser/device run | pending | pending | pending |
 | Measured drift | pending | pending | not applicable |
 
-TikTok accepts only canonical video URLs in this release; short redirects are deliberately not fetched to avoid SSRF. YouTube supports watch, shorts and youtu.be links. Instagram uses the public embed path, not private endpoints; if the post cannot be embedded, open the canonical provider URL. The Meta oEmbed API itself is not integrated. No scraping, file proxy, account credentials or access bypass.
+TikTok accepts canonical video URLs and allowlisted short share links. Short link resolution is bounded, validates every redirect and pins public IPv4 DNS results; tests use simulated redirect responses. Live resolution still needs a manual check. YouTube supports watch, shorts and youtu.be links. Instagram uses the public embed path, not private endpoints; if the post cannot be embedded, open the canonical provider URL. The Meta oEmbed API itself is not integrated. No scraping, file proxy, account credentials or access bypass.
 
 ## Manual release gate
 

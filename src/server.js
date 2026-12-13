@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Rooms } from './rooms.js';
+import { resolveSharedUrl } from './short-links.js';
 
 const SESSION_TTL = 24 * 60 * 60 * 1000;
 const assets = {
@@ -89,7 +90,7 @@ export function createApp({ origin = 'http://localhost:3000' } = {}) {
     wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,user));
   });
   wss.on('connection',(ws,user)=>{
-    let room = null;
+    let room = null, adding = false;
     const bucket = {at:Date.now(),count:0};
     ws.alive = true;
     ws.sessionExpiry = user.expires;
@@ -97,7 +98,7 @@ export function createApp({ origin = 'http://localhost:3000' } = {}) {
     ws.on('error',()=>{ /* socket close performs cleanup */ });
     const send = data => { if (ws.readyState === 1) ws.send(JSON.stringify(data)); };
     send({type:'hello',user:{id:user.id,name:user.name}});
-    ws.on('message',(raw,binary)=>{
+    ws.on('message',async(raw,binary)=>{
       try {
         if (binary || !rate(bucket, 50) || user.expires <= Date.now()) { ws.close(1008,'Policy violation'); return; }
         const event = JSON.parse(raw.toString());
@@ -113,6 +114,16 @@ export function createApp({ origin = 'http://localhost:3000' } = {}) {
           room = rooms.join(target,user,ws);
         } else if (event.type === 'leave') {
           rooms.disconnect(room,user.id,ws,true); room=null; send({type:'left'});
+         } else if (event.type === 'add') {
+          if (!room || room.members.get(user.id)?.socket !== ws) throw new Error('Önce odaya katıl.');
+          if (adding) throw new Error('Önceki bağlantı işleniyor.');
+          adding=true;
+          const target=room;
+          try {
+            const url=await resolveSharedUrl(event.url);
+            if (room!==target || ws.readyState!==1 || user.expires<=Date.now()) return;
+            rooms.dispatch(target,user,ws,{...event,url});
+          } finally { adding=false; }
         } else rooms.dispatch(room,user,ws,event);
       } catch (err) { send({type:'error',message:err instanceof SyntaxError ? 'Geçersiz mesaj.' : err.message}); }
     });
