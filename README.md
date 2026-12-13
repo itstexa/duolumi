@@ -17,7 +17,7 @@ Node.js 22 or newer:
 
 Open http://localhost:3000 in two independent browser profiles. Enter a guest name, create a Duo room, share the invite URL, add a public video. Use the room controls rather than the provider's local controls to synchronize play/pause/seek. The guest cookie identifies a browser for 24 hours; separate tabs share the identity.
 
-Docker: copy .env.example to .env, set PUBLIC_ORIGIN to the exact browser-facing origin, and run docker compose up --build. On Coolify use the Dockerfile, port 3000, PUBLIC_ORIGIN=https://your-domain and a TLS reverse proxy with WebSocket upgrade support. Health/readiness endpoints are /healthz and /readyz. Run exactly one replica: rooms, guest sessions and queue history are intentionally in memory and are lost on restart.
+Docker: copy .env.example to .env, set PUBLIC_ORIGIN to the exact browser-facing origin, and run docker compose up --build. On Coolify use the Dockerfile, port 3000, PUBLIC_ORIGIN=https://your-domain and a TLS reverse proxy with WebSocket upgrade support. Health/readiness endpoints are /healthz and /readyz. For the local Coolify mapping 18750:3000, set PUBLIC_ORIGIN=http://localhost:18750 and ALLOWED_WEB_ORIGINS=http://127.0.0.1:18750 (or reverse the two). Both must be exact origins with the same scheme. Keep production origins HTTPS and use WSS. Native guest clients use POST /api/native/session and /ws/native with Authorization: Bearer <token>; never put tokens in URLs. Native guest sessions are in memory and expire after 24 hours; this is not yet persistent account authentication. Run exactly one replica: rooms, guest sessions and queue history are intentionally in memory and are lost on restart.
 
 ## Architecture
 

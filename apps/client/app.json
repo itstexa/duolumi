@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Duolumi",
+    "slug": "duolumi",
+    "version": "0.2.0",
+    "scheme": "duolumi",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.duolumi.preview",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.duolumi.preview"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ]
+  }
+}

@@ -12,6 +12,8 @@ const assets = {
   '/app.js': ['../public/app.js','text/javascript; charset=utf-8'],
   '/players.js': ['../public/players.js','text/javascript; charset=utf-8'],
   '/style.css': ['../public/style.css','text/css; charset=utf-8'],
+  '/brand.svg': ['../public/brand.svg','image/svg+xml'],
+  '/together.svg': ['../public/together.svg','image/svg+xml'],
   '/media.js': ['./media.js','text/javascript; charset=utf-8'],
   '/sync.js': ['./sync.js','text/javascript; charset=utf-8']
 };
@@ -35,42 +37,58 @@ async function body(req) {
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
-export function createApp({ origin = 'http://localhost:3000' } = {}) {
-  const parsed = new URL(origin);
-  if (!['http:', 'https:'].includes(parsed.protocol) || parsed.origin !== origin) throw new Error('PUBLIC_ORIGIN must be an exact HTTP(S) origin.');
+export function createApp({ origin = 'http://localhost:3000', allowedWebOrigins = [] } = {}) {
+  function validateOrigin(value) {
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol) || url.origin !== value) throw new Error('Web origins must be exact HTTP(S) origins.');
+    return url;
+  }
+  const parsed = validateOrigin(origin);
+  const trusted = new Set([origin, ...allowedWebOrigins]);
+  for (const value of trusted) {
+    if (validateOrigin(value).protocol !== parsed.protocol) throw new Error('All web origins must use the PUBLIC_ORIGIN protocol.');
+  }
+  const socketOrigins = [...trusted].map(value => value.replace(/^http/, 'ws')).join(' ');
+  const isWebOrigin = req => trusted.has(req.headers.origin);
   const secure = parsed.protocol === 'https:';
   const rooms = new Rooms();
   const sessions = new Map();
   const sessionRate = new Map();
-  const getSession = req => {
-    const s = sessions.get(cookie(req));
-    return s && s.expires > Date.now() ? s : null;
+  const getSession = (req, native = false) => {
+    const key = native ? /^Bearer ([A-Za-z0-9_-]{32})$/.exec(req.headers.authorization ?? '')?.[1] : cookie(req);
+    const s = sessions.get(key);
+    return s && s.native === native && s.expires > Date.now() ? s : null;
   };
   const server = createServer(async (req, res) => {
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
     res.setHeader('X-Frame-Options','DENY');
     res.setHeader('Permissions-Policy','camera=(), microphone=(), display-capture=()');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self'; frame-src https://www.youtube.com https://www.tiktok.com https://www.instagram.com; connect-src 'self' " + (secure ? 'wss://' : 'ws://') + parsed.host + "; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self'; frame-src https://www.youtube.com https://www.tiktok.com https://www.instagram.com; connect-src 'self' " + socketOrigins + "; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
     if (secure) res.setHeader('Strict-Transport-Security','max-age=31536000');
     try {
       const path = new URL(req.url, origin).pathname;
       if (req.method === 'GET' && ['/healthz','/readyz'].includes(path)) return json(res, 200, {ok:true});
-      if (path === '/api/session' && req.method === 'POST') {
-        if (req.headers.origin !== origin || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')) return json(res,403,{error:'İstek reddedildi.'});
+      if (['/api/session','/api/native/session'].includes(path) && req.method === 'POST') {
+        const native = path === '/api/native/session';
+        // Native credentials are separate bearer sessions, never browser cookies.
+        // A missing Origin is not proof of identity; this endpoint issues guest identities only.
+        if ((native ? req.headers.origin !== undefined || req.headers.cookie !== undefined : !isWebOrigin(req)) || !/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')) return json(res,403,{error:'İstek reddedildi.'});
         const ip = req.socket.remoteAddress;
         if (!sessionRate.has(ip) && sessionRate.size >= 10000) return json(res,429,{error:'Çok fazla istek.'});
         const bucket = sessionRate.get(ip) ?? {at:Date.now(),count:0};
         sessionRate.set(ip,bucket);
         if (!rate(bucket, 100, 60000)) return json(res,429,{error:'Çok fazla istek.'});
-        const existing = getSession(req);
-        if (existing) return json(res,200,{id:existing.id,name:existing.name});
+        const existing = getSession(req, native);
+        if (existing) return json(res,200,{id:existing.id,name:existing.name,...(native ? {expiresAt:existing.expires} : {})});
+        if (native && req.headers.authorization !== undefined) return json(res,401,{error:'Oturum geçersiz veya süresi doldu.'});
         const data = await body(req);
         if (!data || typeof data.name !== 'string' || !data.name.trim() || data.name.length > 32) return json(res,400,{error:'1–32 karakterli bir isim gir.'});
         if (sessions.size >= 10000) return json(res,503,{error:'Sunucu dolu.'});
         const key = id();
-        const user = {id:id(),name:data.name.trim(),expires:Date.now()+SESSION_TTL};
+        const user = {id:id(),name:data.name.trim(),native,expires:Date.now()+SESSION_TTL};
         sessions.set(key,user);
+        if (native) return json(res,200,{id:user.id,name:user.name,token:key,expiresAt:user.expires});
         res.setHeader('Set-Cookie','duolumi='+key+'; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400'+(secure?'; Secure':''));
         return json(res,200,{id:user.id,name:user.name});
       }
@@ -83,8 +101,10 @@ export function createApp({ origin = 'http://localhost:3000' } = {}) {
   });
   const wss = new WebSocketServer({noServer:true,maxPayload:4096,perMessageDeflate:false});
   server.on('upgrade',(req,socket,head)=>{
-    const user = getSession(req);
-    if (req.url !== '/ws' || req.headers.origin !== origin || !user || wss.clients.size >= 2000) {
+    const native = req.url === '/ws/native';
+    const user = getSession(req,native);
+    const allowed = native ? (req.headers.origin === undefined || isWebOrigin(req)) && req.headers.cookie === undefined : req.url === '/ws' && isWebOrigin(req);
+    if (!allowed || !user || wss.clients.size >= 2000) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return;
     }
     wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,user));
@@ -147,7 +167,10 @@ export function createApp({ origin = 'http://localhost:3000' } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.PORT ?? 3000);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
-  const app = createApp({origin:process.env.PUBLIC_ORIGIN ?? 'http://localhost:'+port});
+  const app = createApp({
+    origin:process.env.PUBLIC_ORIGIN ?? 'http://localhost:'+port,
+    allowedWebOrigins:(process.env.ALLOWED_WEB_ORIGINS ?? '').split(',').map(s=>s.trim()).filter(Boolean)
+  });
   app.server.listen(port,'0.0.0.0',()=>console.log(JSON.stringify({event:'listening',port})));
   for(const signal of ['SIGTERM','SIGINT']) process.once(signal,()=>{app.close().then(()=>process.exit(0));});
 }

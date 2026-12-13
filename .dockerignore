@@ -2,3 +2,7 @@
 node_modules
 .env
 test
+
+apps/client/node_modules
+apps/client/.expo
+apps/client/dist

@@ -3,3 +3,8 @@ node_modules/
 coverage/
 playwright-report/
 test-results/
+
+.expo/
+apps/client/dist/
+apps/client/android/
+apps/client/ios/

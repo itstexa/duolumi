@@ -1,0 +1,30 @@
+name: Expo preview validation
+on:
+  push:
+    branches: ['feat/**', main]
+    paths: ['apps/client/**', '.github/workflows/native-preview.yml']
+  pull_request:
+    branches: [main]
+    paths: ['apps/client/**', '.github/workflows/native-preview.yml']
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install
+      - run: npx expo install --check
+      - run: npm run typecheck
+      - run: npx expo export --platform all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: expo-preview-bundles
+          path: apps/client/dist/
