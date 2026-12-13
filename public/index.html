@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171615"><title>Duolumi — Birlikte izle</title>
+  <link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/">duo<span>lumi.</span></a><span id="connection" role="status">Çevrimdışı</span></header>
+  <main>
+    <section id="lobby" class="lobby">
+      <div class="intro"><p class="eyebrow">BİRLİKTE DAHA GÜZEL</p><h1>Bir video.<br>İki gülümseme<span>.</span></h1><p>Sevdiğin insanlarla aynı anda kısa videolar izle, konuş ve anı paylaş.</p></div>
+      <form id="entry" class="entry">
+        <label>Görünen adın<input id="name" maxlength="32" required autocomplete="nickname" placeholder="Adın"></label>
+        <label>Oda adı<input id="room-name" maxlength="60" placeholder="Bizim odamız"></label>
+        <label class="check"><input id="duo" type="checkbox" checked> Duo oda · 2 kişilik</label>
+        <button type="submit" name="action" value="create" class="primary">Oda oluştur</button>
+        <div class="divider">veya davetle katıl</div>
+        <label>Oda kodu<input id="room-code" maxlength="24" placeholder="Davet kodu" autocomplete="off"></label>
+        <button type="submit" name="action" value="join">Odaya katıl</button>
+      </form>
+    </section>
+    <section id="room" hidden>
+      <div class="room-head"><div><p class="eyebrow">İZLEME ODASI</p><h2 id="title"></h2><div id="members" class="members"></div></div><div class="room-actions"><button id="invite">Davet et</button><button id="leave">Ayrıl</button></div></div>
+      <div class="layout">
+        <aside class="queue"><h3>Sıradaki videolar <span id="queue-count"></span></h3>
+          <form id="add"><label for="url">Video bağlantısı</label><div class="input-row"><input id="url" type="url" required maxlength="2048" placeholder="TikTok, Reels, Shorts…"><button class="primary" aria-label="Videoyu ekle">+</button></div></form>
+          <ol id="queue-list"></ol><p class="muted" id="queue-empty">Henüz sırada video yok.</p>
+          <label id="mode-label">Oynatma yetkisi<select id="mode"><option value="host">Oda sahibi</option><option value="everyone">Herkes</option></select></label>
+        </aside>
+        <section class="watch" aria-label="Video oynatıcı">
+          <div class="watch-meta"><span id="provider">Birlikte izleyin</span><a id="external" hidden target="_blank" rel="noopener noreferrer">Kaynağında aç ↗</a></div>
+          <div id="video" class="video"><div class="empty"><strong>İlk videonu ekle.</strong><p>Bir bağlantı yeter.</p></div></div>
+          <p id="player-status" role="status" class="muted"></p>
+          <div class="controls"><button id="previous" aria-label="Önceki video">‹</button><button id="play">Oynat</button><button id="replay">Tekrar</button><button id="next" aria-label="Sonraki video">›</button><button id="resync">Eşitle</button></div>
+          <form id="seek-form" class="seek"><label for="seek">Saniye</label><input id="seek" type="number" min="0" max="43200" step="0.1" required><button>Git</button><span id="position"></span></form>
+          <div id="reactions" class="reactions" aria-label="Reaksiyonlar"></div><div id="reaction-feed" aria-live="polite"></div>
+        </section>
+        <aside class="chat"><h3>Sohbet <span class="live">CANLI</span></h3><ul id="messages" aria-live="polite"></ul><form id="chat-form" class="input-row"><input id="message" maxlength="500" required placeholder="Bir şey söyle…" aria-label="Mesaj"><button class="primary">Gönder</button></form></aside>
+      </div>
+    </section>
+    <p id="notice" role="alert" hidden></p>
+  </main>
+  <footer>duolumi. · Watch together. Laugh together. Be together.</footer>
+</body></html>

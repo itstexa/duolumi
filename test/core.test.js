@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { resolveMedia,capabilities } from '../src/media.js';
+import { targetPosition,transition,initialPlayback,clockSample,shouldCorrect } from '../src/sync.js';
+import { Rooms } from '../src/rooms.js';
+test('normalize allowed URLs and reject credentials, lookalikes and unsupported shorts',()=>{
+  assert.equal(resolveMedia('https://www.tiktok.com/@test/video/6718335390845095173?x=1').id,'6718335390845095173');
+  assert.equal(resolveMedia('https://youtu.be/dQw4w9WgXcQ').provider,'youtube');
+  assert.equal(resolveMedia('https://www.youtube.com/shorts/dQw4w9WgXcQ').id,'dQw4w9WgXcQ');
+  assert.equal(resolveMedia('https://www.instagram.com/reel/Abc123/?igsh=abc').mode,'together');
+  assert.equal(capabilities.instagram.seek,false);
+  for(const url of ['http://youtu.be/dQw4w9WgXcQ','https://youtube.com.evil.test/watch?v=dQw4w9WgXcQ','https://evil@youtube.com/watch?v=dQw4w9WgXcQ','https://127.0.0.1','https://vm.tiktok.com/test','https://www.youtube.com:444/watch?v=dQw4w9WgXcQ'])assert.throws(()=>resolveMedia(url));
+});
+test('clock, transitions and drift thresholds',()=>{
+  let p=initialPlayback(1000);
+  p=transition(p,{type:'play'},1000);
+  assert.equal(targetPosition(p,2500),1.5);
+  p=transition(p,{type:'pause'},2500);
+  assert.equal(targetPosition(p,9000),1.5);
+  p=transition(p,{type:'seek',position:10},9000);
+  assert.equal(p.position,10);
+  assert.throws(()=>transition(p,{type:'seek',position:Infinity},9000));
+  assert.deepEqual(clockSample(100,200,170),{rtt:100,offset:20});
+  assert.equal(shouldCorrect(1,2,0,4999),false);
+  assert.equal(shouldCorrect(1,2,0,5000),true);
+});
+test('room permissions, capacity, stale revisions, chat and host migration',()=>{
+  let now=1000;
+  const store=new Rooms(()=>now),a={id:'a',name:'A'},b={id:'b',name:'B'};
+  const fake=()=>({readyState:1,bufferedAmount:0,send(){},close(){}});
+  const sa=fake(),sb=fake(),room=store.create(a,{name:'Test',duo:true});
+  store.join(room.id,a,sa);store.join(room.id,b,sb);
+  assert.throws(()=>store.join(room.id,{id:'c',name:'C'},fake()));
+  store.dispatch(room,a,sa,{type:'add',url:'https://youtu.be/dQw4w9WgXcQ'});
+  const revision=room.playback.revision;
+  assert.throws(()=>store.dispatch(room,b,sb,{type:'play',revision}));
+  store.dispatch(room,a,sa,{type:'play',revision});
+  assert.throws(()=>store.dispatch(room,a,sa,{type:'pause',revision}));
+  store.dispatch(room,b,sb,{type:'chat',text:'Merhaba'});
+  assert.equal(room.chat.length,1);
+  store.disconnect(room,a.id,sa);now+=16000;store.sweep();
+  assert.equal(room.owner,b.id);
+  assert.throws(()=>store.dispatch(room,a,sa,{type:'chat',text:'No'}));
+});
+test('Instagram cannot be commanded; queue transitions increase epoch',()=>{
+  const s=new Rooms(),u={id:'a',name:'A'},ws={readyState:1,bufferedAmount:0,send(){}};
+  const r=s.create(u,{name:'Test'});s.join(r.id,u,ws);
+  s.dispatch(r,u,ws,{type:'add',url:'https://www.instagram.com/reel/abc123/'});
+  assert.throws(()=>s.dispatch(r,u,ws,{type:'play',revision:r.playback.revision}));
+  s.dispatch(r,u,ws,{type:'add',url:'https://youtu.be/dQw4w9WgXcQ'});
+  const epoch=r.playback.epoch;
+  s.dispatch(r,u,ws,{type:'next',revision:r.playback.revision});
+  assert.equal(r.current.provider,'youtube');assert.equal(r.playback.epoch,epoch+1);
+});
