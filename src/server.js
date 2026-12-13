@@ -101,7 +101,7 @@ export function createApp({ origin = 'http://localhost:3000', allowedWebOrigins 
   server.on('upgrade',(req,socket,head)=>{
     const native = req.url === '/ws/native';
     const user = getSession(req,native);
-    const allowed = native ? req.headers.origin === undefined && req.headers.cookie === undefined : req.url === '/ws' && isWebOrigin(req);
+    const allowed = native ? (req.headers.origin === undefined || isWebOrigin(req)) && req.headers.cookie === undefined : req.url === '/ws' && isWebOrigin(req);
     if (!allowed || !user || wss.clients.size >= 2000) {
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return;
     }

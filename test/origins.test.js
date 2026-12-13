@@ -45,10 +45,10 @@ test('exact origin aliases and isolated native guest sessions', async t=>{
   };
   await deny('/ws',{headers:{Cookie:cookie}});
   await deny('/ws/native',{headers:{Cookie:cookie}});
-  await deny('/ws/native',{origin:alias,headers:auth});
+  await deny('/ws/native',{origin:'https://evil.example',headers:auth});
   await deny('/ws/native',{headers:{Authorization:'Bearer '+cookie.split('=')[1]}});
   const a=await open('/ws',{origin:alias,headers:{Cookie:cookie}});
-  const b=await open('/ws/native',{headers:auth});
+  const b=await open('/ws/native',{origin:alias,headers:auth});
   const snapshot=ws=>new Promise((resolve,reject)=>{
     const timeout=setTimeout(()=>{ws.off('message',on);reject(new Error('snapshot timeout'));},3000);
     function on(raw){const e=JSON.parse(raw);if(e.type==='snapshot'){clearTimeout(timeout);ws.off('message',on);resolve(e.room);}}

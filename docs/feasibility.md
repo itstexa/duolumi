@@ -29,3 +29,13 @@ TikTok accepts canonical video URLs and allowlisted short share links. Short lin
 7. Add durable session/account and room persistence, moderation, invite revocation and distributed rate limits before opening a public beta.
 
 The Node integration suite and Playwright simulated-player suite are distinct from this manual provider gate. No measured browser results are recorded yet.
+
+## Native preview status
+
+| Provider | Desktop browser adapter | Native preview | Real iOS/Android evidence |
+|---|---|---|---|
+| TikTok | documented sync commands | external link only | pending |
+| YouTube | documented sync commands | external link only | pending |
+| Instagram | manual Together Mode | external link and shared ready state | pending |
+
+YouTube requires API client identification via Referer or equivalent; error 153 indicates missing identification. Android WebView media integrity is a separate device constraint. See https://developers.google.com/youtube/terms/required-minimum-functionality. No native sync claim until real devices pass the gate.
